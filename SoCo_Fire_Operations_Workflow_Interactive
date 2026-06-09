@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>South Coast Fire Protection — Operations Workflow</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:#0f1117; --surface:#181c27; --surface2:#1e2333; --border:#2a2f42; --border-light:#353b52;
+  --text:#e8eaf0; --text-sub:#8b91a8; --text-dim:#5a6075;
+  --teal:#2dd4c0; --teal-bg:#0d2e2b; --teal-bd:#1a4f4a;
+  --red:#f87171; --red-bg:#2d1010; --red-bd:#4f1a1a;
+  --purple:#a78bfa; --purple-bg:#1e1430; --purple-bd:#3b2060;
+  --blue:#60a5fa; --blue-bg:#0f1f35; --blue-bd:#1a3a5c;
+  --green:#4ade80; --green-bg:#0d2818; --green-bd:#1a4a2a;
+  --gray:#94a3b8; --gray-bg:#161c28; --gray-bd:#2a3348;
+  --amber:#fbbf24; --amber-bg:#2a1f08; --amber-bd:#4a3510;
+  --panel:420px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden;}
+#dw{flex:1;overflow-y:auto;overflow-x:hidden;padding:24px 18px 48px;transition:flex .35s cubic-bezier(.4,0,.2,1);}
+#dw.open{flex:0 0 calc(100vw - var(--panel));}
+.doc-header{display:flex;align-items:center;gap:12px;margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--border);}
+.doc-header h1{font-family:'Playfair Display',serif;font-size:1.2rem;line-height:1.2;}
+.doc-header h1 span{display:block;font-family:'DM Mono',monospace;font-size:0.6rem;font-weight:400;color:var(--text-dim);letter-spacing:.12em;text-transform:uppercase;margin-top:3px;}
+.doc-header .ctag{margin-left:auto;font-family:'DM Mono',monospace;font-size:.58rem;color:var(--red);background:var(--red-bg);border:1px solid var(--red-bd);padding:3px 8px;border-radius:3px;letter-spacing:.08em;white-space:nowrap;}
+.node{border-radius:8px;padding:9px 12px;border:1px solid;cursor:pointer;transition:filter .15s,transform .12s,box-shadow .15s;user-select:none;}
+.node:hover{filter:brightness(1.18);transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,0,0,.4);}
+.node.active{box-shadow:0 0 0 2px #fff,0 6px 24px rgba(0,0,0,.5);filter:brightness(1.22);}
+.node .nid{font-family:'DM Mono',monospace;font-size:.58rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px;opacity:.72;}
+.node .ntitle{font-size:.8rem;font-weight:600;line-height:1.25;}
+.node .nsub{font-size:.67rem;font-weight:400;margin-top:3px;opacity:.76;line-height:1.35;}
+.c-teal{background:var(--teal-bg);border-color:var(--teal-bd);color:var(--teal);}
+.c-red{background:var(--red-bg);border-color:var(--red-bd);color:var(--red);}
+.c-purple{background:var(--purple-bg);border-color:var(--purple-bd);color:var(--purple);}
+.c-blue{background:var(--blue-bg);border-color:var(--blue-bd);color:var(--blue);}
+.c-green{background:var(--green-bg);border-color:var(--green-bd);color:var(--green);}
+.c-gray{background:var(--gray-bg);border-color:var(--gray-bd);color:var(--gray);}
+.arr{display:flex;align-items:center;justify-content:center;height:18px;position:relative;}
+.arr::before{content:'';display:block;width:1px;height:100%;background:var(--border-light);}
+.arr-icon{position:absolute;bottom:0;color:var(--text-dim);font-size:9px;line-height:1;}
+.phase-rail{display:flex;gap:6px;margin-bottom:5px;}
+.plabel{writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);font-family:'DM Mono',monospace;font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:5px 3px;white-space:nowrap;flex-shrink:0;width:18px;display:flex;align-items:center;justify-content:center;}
+.pcontent{flex:1;display:flex;flex-direction:column;}
+.tracks{display:flex;gap:0;position:relative;}
+.tcol{flex:1;display:flex;flex-direction:column;padding:0 3px;}
+.tcol:first-child{padding-left:0;}
+.tcol:last-child{padding-right:0;}
+.tdiv{width:1px;background:none;flex-shrink:0;position:relative;}
+.tdiv::before{content:'';position:absolute;top:0;left:0;width:1px;height:100%;background:repeating-linear-gradient(to bottom,var(--border) 0,var(--border) 4px,transparent 4px,transparent 9px);}
+.col-hdr{border-radius:5px;padding:4px 6px;text-align:center;font-size:.62rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px;border:1px solid;}
+.fanrow{display:flex;gap:0;margin-bottom:4px;padding-left:24px;}
+.fanrow .fc{flex:1;display:flex;flex-direction:column;align-items:center;}
+.fanrow .fc .fl{width:1px;height:14px;background:var(--border-light);}
+.fanrow .fc .fa{font-size:8px;color:var(--text-dim);}
+.gate-pill{background:var(--surface2);border:1px solid var(--border-light);color:var(--text);border-radius:20px;padding:5px 12px;font-size:.72rem;font-weight:600;width:100%;text-align:center;margin-top:4px;}
+.gate-row{display:flex;justify-content:space-between;width:100%;margin-top:2px;}
+.g-yes{font-size:.58rem;color:var(--green);font-family:'DM Mono',monospace;padding-left:4px;}
+.g-no{font-size:.58rem;color:var(--text-dim);font-family:'DM Mono',monospace;padding-right:4px;display:flex;align-items:center;gap:2px;}
+.g-no::before{content:'↑';}
+.reentry{border-radius:8px;padding:9px 11px;border:1px dashed var(--red-bd);background:rgba(45,16,16,.45);color:var(--red);font-size:.7rem;line-height:1.45;cursor:pointer;}
+.reentry:hover{filter:brightness(1.15);}
+.reentry.active{box-shadow:0 0 0 2px #fff;}
+.re-arrows{margin-top:5px;display:flex;flex-direction:column;gap:2px;}
+.re-arrow{font-size:.6rem;font-family:'DM Mono',monospace;color:var(--red);opacity:.8;}
+.re-arrow::before{content:'- - → ';}
+.conv-bar{display:flex;align-items:center;gap:8px;margin:7px 0 5px;padding:5px 10px;background:var(--surface);border:1px solid var(--border);border-radius:5px;}
+.conv-bar span{font-family:'DM Mono',monospace;font-size:.58rem;color:var(--text-dim);letter-spacing:.08em;text-transform:uppercase;}
+.conv-bar::before,.conv-bar::after{content:'';flex:1;height:1px;background:var(--border-light);}
+.skip-ph{flex:1;display:flex;align-items:center;justify-content:center;min-height:56px;opacity:.12;font-size:.56rem;font-family:'DM Mono',monospace;color:var(--text-dim);letter-spacing:.08em;text-align:center;}
+.legend{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:18px;padding-top:14px;border-top:1px solid var(--border);}
+.li{display:flex;align-items:center;gap:5px;font-size:.6rem;color:var(--text-sub);font-family:'DM Mono',monospace;}
+.ld{width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+.ldash{width:16px;height:0;border-top:2px dashed var(--red);flex-shrink:0;}
+/* PANEL */
+#dp{width:0;overflow:hidden;background:var(--surface);border-left:1px solid var(--border);transition:width .35s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;flex-shrink:0;}
+#dp.open{width:var(--panel);}
+#pi{width:var(--panel);height:100%;overflow-y:auto;display:flex;flex-direction:column;}
+.phdr{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--border);padding:15px 18px 13px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.phdr-l{flex:1;}
+.pid{font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px;opacity:.75;}
+.ptitle{font-family:'Playfair Display',serif;font-size:1rem;line-height:1.3;}
+.pcls{background:var(--surface2);border:1px solid var(--border);color:var(--text-sub);border-radius:5px;width:27px;height:27px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s,color .15s;}
+.pcls:hover{background:var(--border);color:var(--text);}
+.pbody{padding:16px 18px 32px;flex:1;}
+.psec{margin-bottom:18px;}
+.psec-t{font-family:'DM Mono',monospace;font-size:.57rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin-bottom:7px;padding-bottom:4px;border-bottom:1px solid var(--border);}
+.badge{display:inline-block;font-family:'DM Mono',monospace;font-size:.55rem;padding:2px 6px;border-radius:3px;border:1px solid;margin-bottom:7px;letter-spacing:.06em;}
+.b-std{background:rgba(148,163,184,.1);border-color:var(--gray-bd);color:var(--gray);}
+.b-soco{background:rgba(251,191,36,.1);border-color:var(--amber-bd);color:var(--amber);}
+.ptext{font-size:.76rem;line-height:1.68;color:var(--text-sub);}
+.dtable{width:100%;border-collapse:collapse;font-size:.68rem;margin-top:3px;}
+.dtable th{text-align:left;font-family:'DM Mono',monospace;font-size:.54rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);padding:5px 7px;border-bottom:1px solid var(--border);font-weight:500;}
+.dtable td{padding:6px 7px;vertical-align:top;border-bottom:1px solid var(--border);color:var(--text-sub);line-height:1.4;}
+.dtable td:first-child{color:var(--text);font-weight:500;}
+.dtable tr:last-child td{border-bottom:none;}
+.dtable tr:hover td{background:rgba(255,255,255,.02);}
+.ipill{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:7px 11px;font-size:.71rem;line-height:1.5;color:var(--text-sub);margin-bottom:5px;}
+.ipill strong{color:var(--text);font-weight:600;}
+.pph{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:36px;text-align:center;gap:10px;color:var(--text-dim);}
+.pph .phi{font-size:32px;opacity:.35;}
+.pph p{font-size:.76rem;line-height:1.65;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:3px;}
+</style>
+</head>
+<body>
+<div id="dw">
+<div class="doc-header">
+  <div style="font-size:26px;">🔥</div>
+  <h1>South Coast Fire Protection<span>Operations Workflow — Interactive Reference</span></h1>
+  <div class="ctag">C-16 LIC #746130</div>
+</div>
+
+<!-- PHASE 1 -->
+<div class="phase-rail">
+  <div class="plabel">1 · Intake</div>
+  <div class="pcontent">
+    <div class="node c-teal" data-step="1_1" onclick="show('1_1',this)" style="margin-bottom:5px;">
+      <div class="nid">Step 1.1</div><div class="ntitle">Inquiry received</div>
+      <div class="nsub">Phone · Email · Web form · Referral · Repeat customer</div>
+    </div>
+    <div class="arr"><div class="arr-icon">▼</div></div>
+    <div class="node c-teal" data-step="1_2" onclick="show('1_2',this)">
+      <div class="nid">Step 1.2</div><div class="ntitle">Triage</div>
+      <div class="nsub">Emergency? · Res. or commercial? · Address + callback captured</div>
+    </div>
+  </div>
+</div>
+
+<!-- FANOUT -->
+<div class="fanrow">
+  <div class="fc"><div class="fl"></div><div class="fa">▼</div></div>
+  <div class="fc"><div class="fl"></div><div class="fa">▼</div></div>
+  <div class="fc"><div class="fl"></div><div class="fa">▼</div></div>
+</div>
+
+<!-- COLUMN HEADERS -->
+<div style="padding-left:24px;">
+<div class="tracks" style="margin-bottom:5px;">
+  <div class="tcol"><div class="col-hdr c-red">Emergency track</div></div>
+  <div class="tdiv"></div>
+  <div class="tcol"><div class="col-hdr c-purple">Residential track</div></div>
+  <div class="tdiv"></div>
+  <div class="tcol"><div class="col-hdr c-blue">Commercial track</div></div>
+</div>
+</div>
+
+<!-- PHASE 2 -->
+<div class="phase-rail">
+  <div class="plabel">2 · Scope</div>
+  <div class="pcontent">
+    <div class="tracks">
+      <div class="tcol">
+        <div class="node c-red" data-step="e_dispatch" onclick="show('e_dispatch',this)">
+          <div class="nid">Emergency</div><div class="ntitle">Immediate dispatch</div><div class="nsub">Phases 2–4 compressed</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="node c-red" data-step="e_hazard" onclick="show('e_hazard',this)">
+          <div class="nid">Emergency</div><div class="ntitle">Hazard isolation</div><div class="nsub">Contain · Temp fix · Document</div>
+        </div>
+      </div>
+      <div class="tdiv"></div>
+      <div class="tcol">
+        <div class="node c-purple" data-step="r_2_1" onclick="show('r_2_1',this)">
+          <div class="nid">Step 2.1</div><div class="ntitle">Site assessment</div><div class="nsub">R-13 sprinklers · Extinguishers</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="node c-purple" data-step="r_2_2" onclick="show('r_2_2',this)">
+          <div class="nid">Step 2.2</div><div class="ntitle">Compliance review</div><div class="nsub">CA Title 19 · Insurance reqs</div>
+        </div>
+      </div>
+      <div class="tdiv"></div>
+      <div class="tcol">
+        <div class="node c-blue" data-step="c_2_1" onclick="show('c_2_1',this)">
+          <div class="nid">Step 2.1</div><div class="ntitle">Site assessment</div><div class="nsub">All 9 service lines · AHJ check</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="node c-blue" data-step="c_2_2" onclick="show('c_2_2',this)">
+          <div class="nid">Step 2.2</div><div class="ntitle">Compliance review</div><div class="nsub">NFPA 13 · OSHA · AHJ · Insurance</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PHASE 3 -->
+<div class="phase-rail">
+  <div class="plabel">3 · Proposal</div>
+  <div class="pcontent">
+    <div class="tracks">
+      <div class="tcol">
+        <div class="node c-red" data-step="e_auth" onclick="show('e_auth',this)">
+          <div class="nid">Emergency</div><div class="ntitle">Verbal auth + scope</div><div class="nsub">Confirm scope · Proceed now</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="node c-red" data-step="e_repair" onclick="show('e_repair',this)">
+          <div class="nid">Emergency</div><div class="ntitle">On-site repair</div><div class="nsub">Licensed CA tech · &lt; 30 min</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="node c-red" data-step="e_qc" onclick="show('e_qc',this)">
+          <div class="nid">Emergency</div><div class="ntitle">Quality check</div><div class="nsub">Document · Create follow-up WO</div>
+        </div>
+      </div>
+      <div class="tdiv"></div>
+      <div class="tcol">
+        <div class="node c-purple" data-step="r_3_1" onclick="show('r_3_1',this)">
+          <div class="nid">Step 3.1</div><div class="ntitle">Estimate</div><div class="nsub">Labor · Materials · C-16 #746130</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="node c-purple" data-step="r_3_2" onclick="show('r_3_2',this)">
+          <div class="nid">Step 3.2</div><div class="ntitle">Proposal</div><div class="nsub">Scope · Price · Signed auth</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="gate-pill">Approved?</div>
+        <div class="gate-row"><div class="g-yes">↓ Yes</div><div class="g-no">No — revise 3.2</div></div>
+      </div>
+      <div class="tdiv"></div>
+      <div class="tcol">
+        <div class="node c-blue" data-step="c_3_1" onclick="show('c_3_1',this)">
+          <div class="nid">Step 3.1</div><div class="ntitle">Estimate</div><div class="nsub">Labor · Permit · Design fees</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="node c-blue" data-step="c_3_2" onclick="show('c_3_2',this)">
+          <div class="nid">Step 3.2</div><div class="ntitle">Proposal</div><div class="nsub">Compliance rationale · Signed auth</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="gate-pill">Approved?</div>
+        <div class="gate-row"><div class="g-yes">↓ Yes</div><div class="g-no">No — revise 3.2</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PHASE 4 -->
+<div class="phase-rail">
+  <div class="plabel">4 · Scheduling</div>
+  <div class="pcontent">
+    <div class="tracks">
+      <div class="tcol">
+        <div class="reentry" data-step="e_reentry" onclick="show('e_reentry',this)">
+          <div style="font-weight:600;font-size:.73rem;margin-bottom:3px;">Follow-up WO re-enters</div>
+          <div style="font-size:.65rem;opacity:.8;">Phases 2–4 complete. Picks up at Step 5.1.</div>
+          <div class="re-arrows">
+            <div class="re-arrow">Residential 5.1</div>
+            <div class="re-arrow">Commercial 5.1</div>
+          </div>
+        </div>
+      </div>
+      <div class="tdiv"></div>
+      <div class="tcol">
+        <div class="node c-purple" data-step="r_4_2" onclick="show('r_4_2',this)">
+          <div class="nid">Step 4.2</div><div class="ntitle">Scheduling</div><div class="nsub">Assign tech · Confirm appt.</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="node c-purple" data-step="r_4_3" onclick="show('r_4_3',this)">
+          <div class="nid">Step 4.3</div><div class="ntitle">Pre-job brief</div><div class="nsub">Scope review · Parts verified</div>
+        </div>
+      </div>
+      <div class="tdiv"></div>
+      <div class="tcol">
+        <div class="node c-blue" data-step="c_4_1" onclick="show('c_4_1',this)">
+          <div class="nid">Step 4.1</div><div class="ntitle">Permitting</div><div class="nsub">AHJ permit pull · Plan check</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="node c-blue" data-step="c_4_2" onclick="show('c_4_2',this)">
+          <div class="nid">Step 4.2</div><div class="ntitle">Scheduling</div><div class="nsub">Licensed tech · Materials staged</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="node c-blue" data-step="c_4_3" onclick="show('c_4_3',this)">
+          <div class="nid">Step 4.3</div><div class="ntitle">Pre-job brief</div><div class="nsub">Multi-service · Site access</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PHASE 5 -->
+<div class="phase-rail">
+  <div class="plabel">5 · Field work</div>
+  <div class="pcontent">
+    <div class="tracks">
+      <div class="tcol"><div class="skip-ph">← emergency re-enters<br/>residential or commercial<br/>at Step 5.1 →</div></div>
+      <div class="tdiv"></div>
+      <div class="tcol">
+        <div class="node c-purple" data-step="r_5_1" onclick="show('r_5_1',this)">
+          <div class="nid">Step 5.1</div><div class="ntitle">Field execution</div><div class="nsub">Install · Inspect · Test · Repair</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="node c-purple" data-step="r_5_2" onclick="show('r_5_2',this)">
+          <div class="nid">Step 5.2</div><div class="ntitle">Quality check</div><div class="nsub">Self-inspect · Walkthrough</div>
+        </div>
+      </div>
+      <div class="tdiv"></div>
+      <div class="tcol">
+        <div class="node c-blue" data-step="c_5_1" onclick="show('c_5_1',this)">
+          <div class="nid">Step 5.1</div><div class="ntitle">Field execution</div><div class="nsub">Multi-service · NFPA / OSHA</div>
+        </div>
+        <div class="arr"><div class="arr-icon">▼</div></div>
+        <div class="node c-blue" data-step="c_5_2" onclick="show('c_5_2',this)">
+          <div class="nid">Step 5.2</div><div class="ntitle">Quality check</div><div class="nsub">Deficiency tags · Photo docs</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONVERGENCE -->
+<div style="padding-left:24px;"><div class="conv-bar"><span>all tracks converge</span></div></div>
+
+<!-- PHASE 6 -->
+<div class="phase-rail">
+  <div class="plabel">6 · Compliance</div>
+  <div class="pcontent">
+    <div class="node c-green" data-step="6_1" onclick="show('6_1',this)" style="margin-bottom:5px;">
+      <div class="nid">Step 6.1 — Shared</div><div class="ntitle">Compliance documentation &amp; service report</div>
+      <div class="nsub">Cert · NFPA 13 · OSHA · CAL SAFE · Insurance-ready report</div>
+    </div>
+    <div class="arr"><div class="arr-icon">▼</div></div>
+    <div class="node c-green" data-step="6_2" onclick="show('6_2',this)" style="margin-bottom:5px;">
+      <div class="nid">Step 6.2 — Shared</div><div class="ntitle">AHJ final inspection &amp; sign-off</div>
+      <div class="nsub">Coordinate · Accompany on-site · Obtain certificate</div>
+    </div>
+    <div class="arr"><div class="arr-icon">▼</div></div>
+    <div class="node c-green" data-step="6_3" onclick="show('6_3',this)">
+      <div class="nid">Step 6.3 — Shared</div><div class="ntitle">Invoice &amp; payment closeout</div>
+      <div class="nsub">Send invoice · Collect · Close WO · File all records</div>
+    </div>
+  </div>
+</div>
+
+<!-- PHASE 7 -->
+<div class="phase-rail" style="margin-top:5px;">
+  <div class="plabel">7 · Retention</div>
+  <div class="pcontent">
+    <div class="node c-gray" data-step="7_1" onclick="show('7_1',this)" style="margin-bottom:5px;">
+      <div class="nid">Step 7.1 — Shared</div><div class="ntitle">Customer follow-up &amp; satisfaction check</div>
+      <div class="nsub">Call / email · Request review · Log feedback · Note open items</div>
+    </div>
+    <div class="arr"><div class="arr-icon">▼</div></div>
+    <div class="node c-gray" data-step="7_2" onclick="show('7_2',this)">
+      <div class="nid">Step 7.2 — Shared</div><div class="ntitle">Schedule recurring maintenance</div>
+      <div class="nsub">Annual / semi-annual · Proactive outreach · Compliance calendar</div>
+    </div>
+    <div style="text-align:right;margin-top:7px;font-family:'DM Mono',monospace;font-size:.55rem;color:var(--text-dim);letter-spacing:.08em;">↑ RECURRING SERVICE LOOP — RETURNS TO STEP 1.1</div>
+  </div>
+</div>
+
+<!-- LEGEND -->
+<div class="legend" style="padding-left:24px;">
+  <div class="li"><div class="ld" style="background:var(--teal);"></div>Intake (shared)</div>
+  <div class="li"><div class="ld" style="background:var(--red);"></div>Emergency track</div>
+  <div class="li"><div class="ld" style="background:var(--purple);"></div>Residential track</div>
+  <div class="li"><div class="ld" style="background:var(--blue);"></div>Commercial track</div>
+  <div class="li"><div class="ld" style="background:var(--green);"></div>Compliance + closeout (shared)</div>
+  <div class="li"><div class="ld" style="background:var(--gray);"></div>Retention (shared)</div>
+  <div class="li"><div class="ldash"></div>Emergency re-entry</div>
+</div>
+</div>
+
+<!-- DETAIL PANEL -->
+<div id="dp">
+  <div id="pi">
+    <div class="pph" id="pph">
+      <div class="phi">←</div>
+      <p>Click any step on the workflow to view its full breakdown — purpose, operational detail, required documents, permits, and credentials.</p>
+    </div>
+    <div id="pc" style="display:none;flex-direction:column;height:100%;">
+      <div class="phdr">
+        <div class="phdr-l">
+          <div class="pid" id="p-id"></div>
+          <div class="ptitle" id="p-title"></div>
+        </div>
+        <button class="pcls" onclick="closePanel()">✕</button>
+      </div>
+      <div class="pbody" id="p-body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const S={
+'1_1':{id:'Step 1.1 · Intake',title:'Inquiry Received',badge:'std',
+purpose:'Capture every potential job in a documented, trackable record before any resource is committed. No inquiry should exist only in someone\'s memory.',
+detail:'Every channel — phone, email, web form, referral, or repeat client — must feed into the same work order system. For repeat clients, pull existing account history and route to their established contact where possible. The most common failure here is a verbal inquiry handled informally and never entered into the system.',
+docs:[['Work Order / Job Initiation Record','South Coast FP','Internal'],['Client Contact Information Form','South Coast FP','Internal CRM'],['Inquiry Log Entry','South Coast FP','Internal audit trail']],
+permits:'None required at this step.',creds:'None specific. Any staff member can receive an inquiry. The intake protocol is what matters, not the credential of the receiver.'},
+
+'1_2':{id:'Step 1.2 · Intake',title:'Triage',badge:'soco',
+purpose:'Sort every incoming inquiry into one of three routing tracks — Emergency, Residential, or Commercial — before any scheduling, scoping, or resource commitment occurs.',
+detail:'Two questions answered in order: (1) Is this an emergency? Any system offline, discharging, or actively hazardous routes immediately to 24hr dispatch at (949) 493-4604. (2) Residential or commercial? This determines the compliance framework, staffing, and AHJ requirements.\n\nFive required intake questions: What is the issue? Is any system currently offline or hazardous? Residential or commercial? Address? Best callback number?\n\nSouth Coast operates across dozens of AHJ jurisdictions — the city and county must be captured at triage.',
+docs:[['Triage Routing Record','South Coast FP','Internal audit trail'],['Emergency Dispatch Log (if emergency)','South Coast FP','Internal SLA tracking']],
+permits:'None.',creds:'Dispatch authority for emergency routing must be assigned to a specific individual at all times — that person must be empowered to commit a technician without needing additional approval.'},
+
+'e_dispatch':{id:'Emergency Track · Phase 2',title:'Immediate Dispatch',badge:'soco',
+purpose:'Get a licensed California technician to the property as fast as possible. This step replaces Phases 2, 3, and 4 for the emergency track.',
+detail:'The dispatcher commits the nearest available licensed technician. Route optimization is secondary to speed. Goal: on-site arrival under 30 minutes. All paperwork is initiated during or after the emergency response — it is not a prerequisite to dispatch.',
+docs:[['Emergency Work Order','South Coast FP','Internal; billing and liability basis'],['Emergency Response Log','South Coast FP','Internal SLA tracking']],
+permits:'None at dispatch. Evaluated after hazard isolation.',creds:'Dispatched technician must hold a valid C-16 contractor license or work under direct C-16 supervision. CA BPC §7028 prohibits unlicensed fire protection work.'},
+
+'e_hazard':{id:'Emergency Track · Phase 2',title:'Hazard Isolation',badge:'std',
+purpose:'Stop the immediate hazard from getting worse and document the pre-work condition of the system before any repair begins.',
+detail:'On arrival: shut off the affected system section or zone, prevent secondary damage (water intrusion, continued agent discharge), and photograph the condition exactly as found BEFORE touching anything. Photo documentation is the legal record of the pre-work condition. Required notifications must go out immediately.',
+docs:[['As-Found Condition Report (with photos)','South Coast FP (tech)','NFPA 25; liability protection'],['Impairment Notice / Tag','South Coast FP (tech)','NFPA 25 §15.2; CFC §901.7'],['Notification to AHJ of System Impairment','South Coast FP','CFC §901.7'],['Notification to Insurance Carrier','Client / property owner','Client insurance policy conditions']],
+permits:'None at this step.',creds:'C-16 license required.'},
+
+'e_auth':{id:'Emergency Track · Phase 3',title:'Verbal Auth + Scope',badge:'soco',
+purpose:'Obtain explicit client authorization for the specific scope of emergency work before any repair begins, in place of a written proposal.',
+detail:'The technician states clearly: what work will be performed, approximate cost, and what falls outside this scope (follow-up WO). The client provides verbal go-ahead. The technician immediately documents in the work order: time of authorization, name of person who authorized, exact scope confirmed. This is NOT a blank check — if scope needs to expand materially, stop and re-authorize before proceeding.',
+docs:[['Verbal Authorization Record (added to WO)','South Coast FP (tech)','Liability protection; billing basis'],['Emergency Service Rate Disclosure','South Coast FP','California BPC — consumer protection']],
+permits:'For emergency repairs to existing systems, a permit is generally not required before beginning work in California — but a permit may be required within a set period after the work. Verify each municipality\'s emergency repair notification requirements.',
+creds:'C-16 license required.'},
+
+'e_repair':{id:'Emergency Track · Phase 3',title:'On-Site Emergency Repair',badge:'soco',
+purpose:'Perform the authorized emergency repair to NFPA and OSHA standard, regardless of time pressure.',
+detail:'The quality standard does not change because the situation is urgent. All work must meet NFPA and California code standards identical to planned work. Materials must be code-compliant and compatible with the existing system. Any temporary fix that does not fully restore the system to code compliance must be documented as temporary, with a follow-up work order created before the technician leaves.',
+docs:[['Emergency Repair Service Report','South Coast FP (tech)','NFPA 25; billing basis'],['Materials and Parts Log','South Coast FP (tech)','NFPA 25 record-keeping'],['System Restoration Notice','South Coast FP','CFC §901.7'],['Follow-Up Work Order (if temp fix)','South Coast FP','Internal; NFPA 25 impairment tracking']],
+permits:'Varies by AHJ and scope. Post-repair permit requirements must be tracked and fulfilled.',creds:'C-16 license required for all fire protection system work.'},
+
+'e_qc':{id:'Emergency Track · Phase 3',title:'Quality Check + Create Follow-Up WO',badge:'soco',
+purpose:'Verify the emergency repair meets standard before leaving, and ensure the permanent repair enters the workflow as a documented job.',
+detail:'Technician performs self-inspection of all work completed. Any deficiency observed but outside the authorized emergency scope is documented and tagged. Customer walkthrough conducted before leaving. If the repair was a temporary fix, the follow-up work order is created ON-SITE and submitted to the scheduler before the technician departs. This WO re-enters at Step 5.1 on the residential or commercial track.',
+docs:[['Emergency Service Completion Report','South Coast FP (tech)','Internal; billing basis'],['Customer Sign-Off / Acknowledgment','Client','Internal; dispute protection'],['Deficiency Tag (NFPA 25 compliant)','South Coast FP (tech)','NFPA 25 §4.2'],['Follow-Up Work Order','South Coast FP','Internal operational control']],
+permits:'None at this step.',creds:'C-16 license.'},
+
+'e_reentry':{id:'Emergency Track · Re-Entry',title:'Follow-Up WO Re-Enters at Step 5.1',badge:'soco',
+purpose:'Close the loop between the emergency response and the permanent repair by re-entering the standard workflow at the correct point.',
+detail:'The follow-up work order skips Phases 2, 3, and 4 because those were completed in compressed form during the emergency: the site was assessed at hazard isolation, scope was identified at verbal auth, the client authorized work, and the technician has already been to the property.\n\nThe permanent repair picks up at Step 5.1 — field execution — for either the residential or commercial track depending on property type. It then flows through Step 5.2 quality check and the full Phase 6 compliance documentation and closeout. No shortcuts at the back end regardless of how the job originated.',
+docs:[['Follow-Up Work Order (created at E-QC step)','South Coast FP','Internal operational control']],
+permits:'If the permanent repair requires a permit that the emergency repair did not, the permit must be pulled before scheduling the follow-up job.',creds:'C-16 license. Match technician endorsements to the system type being permanently repaired.'},
+
+'r_2_1':{id:'Step 2.1 · Residential',title:'Site Assessment',badge:'std',
+purpose:'Identify what fire protection systems exist on the property, what service they need, and what the applicable compliance standard is before any estimate is prepared.',
+detail:'Residential assessment focuses on R-13 / NFPA 13D sprinkler systems (required in new California construction since 2011), fire extinguishers, and backflow prevention devices. For high-end residential clients — which South Coast frequently serves along the Southern California coast — the assessment includes a conversation about aesthetic integration: sprinkler head finish, concealed vs. exposed coverage, and how piping routes through finished spaces.',
+docs:[['Site Assessment Worksheet','South Coast FP','Internal scope basis'],['Deficiency Observation Log','South Coast FP','NFPA 25; best practice'],['Property Access Authorization','Client','Internal liability protection']],
+permits:'None at assessment.',creds:'Person conducting assessment should hold or work under supervision of a C-16 license holder. For design services, a CSFM-certified sprinkler designer may be required.'},
+
+'r_2_2':{id:'Step 2.2 · Residential',title:'Compliance Review',badge:'std',
+purpose:'Identify every regulatory obligation that applies to the planned work before an estimate is prepared.',
+detail:'For residential work, the compliance review covers: California Title 19 regulations for the specific system type, local AHJ requirements (which vary by city and county across South Coast\'s territory), and the homeowner\'s insurance carrier requirements. The compliance review determines whether the work requires a permit and what documentation must be provided at closeout.',
+docs:[['Compliance Checklist (Residential)','South Coast FP','Internal quality control'],['AHJ Requirements Research Log','South Coast FP','Varies by local AHJ']],
+permits:'None yet — permits identified here and applied for in Phase 4 if required.',creds:'C-16 license.'},
+
+'c_2_1':{id:'Step 2.1 · Commercial',title:'Site Assessment',badge:'soco',
+purpose:'Map all fire protection systems on the property, identify all service needs across all nine service lines, and flag the applicable AHJ and compliance framework.',
+detail:'South Coast\'s nine-service-line capability means a single commercial site visit may identify needs across sprinklers, suppression, underground, fire pump, hydrants, hoses, extinguishers, backflow, and design services simultaneously. Commercial clients include major developers, property management companies, healthcare institutions, financial institutions, telecommunications providers, and educational facilities — each carrying additional compliance layers.',
+docs:[['Commercial Site Assessment Report','South Coast FP','Internal scope basis'],['System Inventory Log','South Coast FP','NFPA 25 record-keeping'],['Deficiency Observation Log','South Coast FP','NFPA 25; AHJ inspection prep'],['Property Access Authorization','Client / property manager','Internal liability protection'],['Certificate of Insurance Request','South Coast FP → Client','Client contract requirement']],
+permits:'None at assessment.',creds:'C-16 license required. For healthcare (OSHPD-regulated) or educational (DSA-regulated) facilities, additional certification requirements apply.'},
+
+'c_2_2':{id:'Step 2.2 · Commercial',title:'Compliance Review',badge:'std',
+purpose:'Map the full regulatory obligation stack for the planned commercial work before any estimate is prepared.',
+detail:'Commercial compliance review covers: NFPA 13 for sprinkler systems, NFPA 25 for ITM, OSHA 29 CFR 1910 subpart L, California Title 19, the specific local AHJ\'s requirements, and the client\'s insurance carrier mandates. For healthcare facilities, OSHPD requirements apply. For educational facilities, DSA requirements apply. For high-rise buildings, additional CBC requirements apply.',
+docs:[['Commercial Compliance Matrix','South Coast FP','Internal quality control'],['AHJ Requirements Research Log','South Coast FP','Varies by local AHJ'],['Occupancy-Specific Compliance Addendum','South Coast FP','OSHPD / DSA / CBC as applicable']],
+permits:'None at compliance review — identified here, applied for in Phase 4.',creds:'C-16 license.'},
+
+'r_3_1':{id:'Step 3.1 · Residential',title:'Estimate',badge:'std',
+purpose:'Produce an accurate, complete cost estimate for the residential scope identified in Phase 2 before any proposal is presented.',
+detail:'The residential estimate covers labor and materials. For most residential repair and maintenance work, permit fees are not a line item. New installation may require a permit — the compliance review from Step 2.2 will have flagged this. C-16 license number (#746130) must appear on all estimates and contracts.',
+docs:[['Written Estimate','South Coast FP','California BPC; client protection'],['Material Specification Sheet','South Coast FP','NFPA 13D / 13; AHJ requirements']],
+permits:'None at estimate stage — permits applied for after client approval.',creds:'Estimate must be prepared under C-16 license authority.'},
+
+'r_3_2':{id:'Step 3.2 · Residential',title:'Proposal + Approval Gate',badge:'std',
+purpose:'Present the written estimate and scope to the client and obtain written authorization before any work is scheduled.',
+detail:'The proposal is presented with a clear explanation of scope, the applicable compliance driver, and cost. The approval gate is explicit: no job proceeds to scheduling without a signed authorization. If the client requests changes, the proposal is revised and re-presented — it loops back to Step 3.2. The job does not move forward on a verbal commitment.',
+docs:[['Written Proposal / Service Agreement','South Coast FP','CA BPC §7159 (Home Improvement contracts)'],['Client Authorization Signature','Client','Legal requirement before work begins'],['Notice of Right to Cancel (if applicable)','South Coast FP','California Civil Code §1689.5'],['Certificate of Insurance (on request)','South Coast FP','Client requirement; California law']],
+permits:'Identified here if new installation requires permit; applied for in Phase 4.',creds:'C-16 license #746130 must appear on all proposals and contracts.'},
+
+'c_3_1':{id:'Step 3.1 · Commercial',title:'Estimate',badge:'std',
+purpose:'Produce an accurate, itemized commercial estimate covering all service lines, permit fees, and design fees.',
+detail:'The commercial estimate is itemized by service line when the job covers multiple systems. Permit fees must be researched for the specific municipality — they vary significantly across South Coast\'s territory. Design fees apply when South Coast is providing fire protection design services. C-16 license number must appear on all commercial estimates and contracts.',
+docs:[['Commercial Written Estimate','South Coast FP','California BPC; client requirement'],['Material and System Specification Sheet','South Coast FP','NFPA 13 / 25; AHJ requirements'],['Subcontractor / Coordination Cost Schedule','South Coast FP','Internal; client transparency']],
+permits:'None at estimate stage.',creds:'C-16 license #746130 required on all commercial estimates and contracts.'},
+
+'c_3_2':{id:'Step 3.2 · Commercial',title:'Proposal + Approval Gate',badge:'soco',
+purpose:'Present a proposal that includes the compliance rationale and obtain signed written authorization before any permitting, scheduling, or material procurement begins.',
+detail:'The commercial proposal must answer three questions: What is being done? What does it cost? Why is it legally or contractually required? The compliance rationale section maps each scope item to its governing standard. This is what the client files with their compliance officer and insurance carrier. Signed authorization required before anything downstream begins.',
+docs:[['Commercial Proposal / Contract','South Coast FP','California BPC; CSLB requirements'],['Client Authorization Signature','Client (authorized rep)','Legal; internal'],['COI (client provides to South Coast)','Client','Client contract requirement'],['Prevailing Wage Determination (if applicable)','South Coast FP','California Labor Code §1720']],
+permits:'Permit applications submitted in Phase 4 after client authorization.',creds:'C-16 license #746130.'},
+
+'r_4_2':{id:'Step 4.2 · Residential',title:'Scheduling',badge:'std',
+purpose:'Assign the right technician, confirm the appointment with the client, and ensure all materials are staged before the job date.',
+detail:'Most residential repair and maintenance work does not require a permit pull before scheduling. Assign a licensed California technician, confirm a specific appointment window — not a vague window — and stage materials. The confirmation call is where South Coast\'s core value of "do what you say, when you say you\'re going to do it" becomes operational. Never make a scheduling commitment your dispatch team cannot keep.',
+docs:[['Dispatch Work Order','South Coast FP','Internal operational control'],['Customer Appointment Confirmation','South Coast FP → Client','Internal service standard']],
+permits:'If new installation requires a permit, the application is submitted now before scheduling field work.',creds:'Assigned technician must hold C-16 license or work under direct C-16 supervision.'},
+
+'r_4_3':{id:'Step 4.3 · Residential',title:'Pre-Job Brief',badge:'std',
+purpose:'Ensure the technician has everything needed to complete the job without a mid-work trip back to the shop.',
+detail:'Before departing, the technician reviews: the work order and scope, any site-specific notes from the assessment, materials and tools required, site access instructions, and any aesthetic or client preferences noted during assessment. For residential clients, the brief includes a reminder of communication standards — the homeowner is present in their home and the interaction matters.',
+docs:[['Pre-Job Checklist','South Coast FP (tech)','Internal quality control'],['Material Pull Sheet','South Coast FP','Internal; basis for as-built documentation'],['Site Access Instructions','South Coast FP','Internal']],
+permits:'Permit document must be in hand and staged for on-site before departure if a permit was required.',creds:'C-16 license.'},
+
+'c_4_1':{id:'Step 4.1 · Commercial',title:'Permitting',badge:'std',
+purpose:'Obtain all required AHJ permits before any field work begins on commercial installation or significant repair jobs.',
+detail:'South Coast works across dozens of AHJ jurisdictions in Southern California and Northern San Diego County — each with different permitting portals, timelines, and fee schedules. A permit tracking log must be maintained so no open permit ages out. The AHJ inspection at closeout is scheduled around the permit issuance and inspection window offered by the local jurisdiction.',
+docs:[['Building Permit Application','South Coast FP','Local AHJ / California Building Code'],['Fire Protection System Plans / Drawings','South Coast FP (or PE)','Local AHJ; NFPA 13'],['CSFM Plan Review Submittal (if applicable)','South Coast FP','California State Fire Marshal'],['Contractor License Verification (C-16 #746130)','Submitted with permit','CSLB; local AHJ requirement'],['Permit Fee Payment','South Coast FP (billed to client)','Local AHJ fee schedule'],['OSHPD Permit Application (healthcare)','South Coast FP','CA Health and Safety Code; OSHPD'],['DSA Application (educational facilities)','South Coast FP','CA Education Code; DSA'],['Open Permit Tracking Log','South Coast FP','Internal operational control']],
+permits:'Building permit required before work begins. CSFM, OSHPD, or DSA permits as applicable by occupancy type.',creds:'C-16 license. For design services requiring stamped drawings, a licensed fire protection engineer (PE) is required.'},
+
+'c_4_2':{id:'Step 4.2 · Commercial',title:'Scheduling',badge:'std',
+purpose:'Assign the right licensed technician(s) with materials staged and permit in hand before any field work begins.',
+detail:'Commercial scheduling must match technician license endorsements to the specific work type. A job covering multiple service lines may require multiple technicians or sequential visits. The permit must be in hand before scheduling field work. The client\'s facilities manager must confirm access windows, particularly for healthcare, financial, and educational clients who have operational constraints on contractor access.',
+docs:[['Dispatch Work Order','South Coast FP','Internal'],['Client / Facilities Manager Confirmation','South Coast FP → Client','Internal service standard'],['Subcontractor Agreements (if applicable)','South Coast FP','California BPC']],
+permits:'Permit must be in hand before field work is scheduled.',creds:'C-16 license. Match endorsements to system types being serviced.'},
+
+'c_4_3':{id:'Step 4.3 · Commercial',title:'Pre-Job Brief',badge:'std',
+purpose:'Ensure all technicians understand the multi-service scope, have materials staged, and know site access protocols before departing.',
+detail:'The commercial pre-job brief reviews: full scope across all service lines, which technician handles which component, permit documentation (must be physically on-site during work), site access protocols (infection control for healthcare, security for financial institutions), and the documentation that must be completed at closeout. AHJ inspectors can show up unannounced on any inspectable job.',
+docs:[['Pre-Job Checklist (Commercial)','South Coast FP','Internal quality control'],['Material Pull Sheet (per service line)','South Coast FP','NFPA standards; AHJ requirements'],['Site-Specific Safety Plan (if required)','South Coast FP','Client contract; Cal/OSHA'],['Permit Documents (physical copies to job site)','South Coast FP','Local AHJ requirements']],
+permits:'Permit document must be physically on-site during all work.',creds:'C-16 license. All technicians must hold appropriate certifications for their assigned service line.'},
+
+'r_5_1':{id:'Step 5.1 · Residential',title:'Field Execution',badge:'std',
+purpose:'Perform the authorized work to NFPA and California code standard.',
+detail:'The technician performs the authorized installation, inspection, testing, repair, or maintenance. All work must meet the applicable NFPA standard and the local AHJ requirements. Materials installed must be code-compliant and compatible with the existing system. For South Coast\'s high-end residential clients, the technical standard is the floor — the work also has to look right in their homes.',
+docs:[['Service / Inspection Report','South Coast FP (tech)','NFPA 25; AHJ requirements; billing basis'],['As-Built Documentation (installation jobs)','South Coast FP','NFPA 13D; local AHJ requirements'],['Material Installation Record','South Coast FP (tech)','NFPA 25 record-keeping'],['Test Results Log','South Coast FP (tech)','NFPA 25; NFPA 13D; AHJ inspection requirements']],
+permits:'Permit must be physically on-site during work if one was required.',creds:'C-16 license. Technician must be qualified on the specific system type being serviced.'},
+
+'r_5_2':{id:'Step 5.2 · Residential',title:'Quality Check',badge:'std',
+purpose:'Verify completed work meets the applicable standard before leaving the site, and communicate what was done to the homeowner.',
+detail:'The technician performs a self-inspection of all completed work before initiating the walkthrough. Any deficiency observed during the visit that falls outside the current work order scope is documented and tagged with an NFPA 25-compliant deficiency tag. The homeowner walkthrough covers: what was done, what was found, what was tagged for follow-up, and the current system condition. The client signs the completion report before the technician leaves.',
+docs:[['Service Completion Report (client-signed)','South Coast FP + client','Internal; billing basis'],['Deficiency Notice and Tag (NFPA 25)','South Coast FP (tech)','NFPA 25 §4.2'],['Homeowner System Information Sheet','South Coast FP','Internal service standard']],
+permits:'None at quality check.',creds:'C-16 license.'},
+
+'c_5_1':{id:'Step 5.1 · Commercial',title:'Field Execution',badge:'soco',
+purpose:'Perform the authorized work across all service lines to NFPA and OSHA standard.',
+detail:'Commercial field execution may cover multiple service lines in a single visit. Each service line has its own NFPA standard, test procedure, and documentation requirement. The permit document must be physically on-site. Any scope change requires client authorization before proceeding. South Coast\'s nine-service-line capability makes them a single-source solution for commercial property managers — managing simultaneous multi-service workstreams on a single property is a core operations manager skill.',
+docs:[['Commercial Service / Inspection Report (per system)','South Coast FP (tech)','NFPA 25; AHJ requirements'],['NFPA 25 ITM Record','South Coast FP','NFPA 25 Annex B'],['Kitchen Hood Cleaning Report (if applicable)','South Coast FP','NFPA 17A; local fire code; health dept.'],['Fire Pump Test Record (if applicable)','South Coast FP','NFPA 25 Chapter 8; NFPA 20'],['Backflow Prevention Device Test Report','South Coast FP (certified tester)','CA Health and Safety Code; local water utility'],['Underground Main Flush Record (if applicable)','South Coast FP','NFPA 24; NFPA 25'],["Contractor's Material and Test Certificate",'South Coast FP','NFPA 13 Annex A; AHJ requirement']],
+permits:'Permit must be physically on-site. AHJ inspector may arrive unannounced.',creds:'C-16 license for all fire protection work. Backflow testing requires a separate California-certified backflow tester credential. Fire protection design requires a licensed PE (fire protection) or CSFM-certified designer.'},
+
+'c_5_2':{id:'Step 5.2 · Commercial',title:'Quality Check',badge:'std',
+purpose:'Verify all work across all service lines meets the applicable standard before leaving the site, and formally document all deficiencies.',
+detail:'Commercial quality check involves self-inspection across all service lines, formal deficiency documentation with NFPA 25-compliant tags for any observed deficiency not addressed in the current scope, and a walkthrough with the facilities manager or property manager. Every deficiency tag generates a follow-up work order. This process demonstrates to the client that South Coast is watching their full compliance posture — not just collecting a check for today\'s line item.',
+docs:[['Commercial Service Completion Report (client-signed)','South Coast FP + client rep','Internal; billing basis'],['Deficiency Report (NFPA 25 compliant)','South Coast FP','NFPA 25 §4.2; AHJ requirements'],['Deficiency Tags (affixed to equipment)','South Coast FP (tech)','NFPA 25'],['Follow-Up Work Orders (one per deficiency)','South Coast FP','Internal operational control'],['Impairment Restoration Notice (if system was offline)','South Coast FP','CFC §901.7']],
+permits:'None at quality check.',creds:'C-16 license.'},
+
+'6_1':{id:'Step 6.1 · Shared — All Tracks',title:'Compliance Documentation & Service Report',badge:'soco',
+purpose:'Produce the complete documentation package that proves the work was performed to the required standard and provides the client with the records they need for regulatory compliance and insurance.',
+detail:'Every job generates a service report. For commercial clients, the package must include compliance-specific documentation formatted for their insurance carrier and compliance officer. This package is delivered promptly — for clients with compliance calendar deadlines, the documentation delivery timeline is as important as the service itself. South Coast\'s CAL SAFE membership and documentation standards are a visible differentiator.',
+docs:[['Certificate of Inspection','South Coast FP','NFPA 25; AHJ requirements; insurance requirement'],['NFPA 25 Annual ITM Records','South Coast FP','NFPA 25'],['OSHA Compliance Documentation','South Coast FP','OSHA 29 CFR 1910.157 / 1910.160'],['CAL SAFE Service Record','South Coast FP','CAL SAFE membership requirement'],['CA Title 19 Compliance Record','South Coast FP','CCR Title 19'],['Insurance-Ready Compliance Report','South Coast FP',"Client's insurance policy conditions"],['Hood System Cleaning Certificate (if applicable)','South Coast FP','NFPA 17A; local fire code; health dept.; insurance'],['Backflow Device Test Report (filed with water utility)','South Coast FP','CA Health and Safety Code; local water utility']],
+permits:'None — all permits should be closed at Step 6.2.',creds:'C-16 license. Backflow tester certification if applicable.'},
+
+'6_2':{id:'Step 6.2 · Shared — All Tracks',title:'AHJ Final Inspection & Sign-Off',badge:'std',
+purpose:'Obtain the final certificate of inspection from the local Authority Having Jurisdiction, completing the legal compliance loop for inspectable jobs.',
+detail:'On inspectable jobs — primarily commercial installation and significant repair — South Coast coordinates with the local AHJ inspector to schedule the final inspection. A South Coast representative accompanies the inspector on-site to answer questions, provide documentation, and address any corrections immediately.\n\nSouth Coast\'s territory spans dozens of AHJ offices across Southern California and Northern San Diego County. Relationships with local inspectors are a long-term operational asset — inspectors who know and trust South Coast\'s work provide better scheduling access and more efficient sign-offs. Build and protect those relationships.',
+docs:[['AHJ Inspection Request','South Coast FP','Local AHJ requirement'],['Certificate of Occupancy Amendment (if applicable)','AHJ','Local building code'],['Final Inspection Approval / Permit Sign-Off','AHJ','Local AHJ'],['Correction Notice (if corrections required)','AHJ inspector','AHJ inspection process'],['CSFM Final Approval (if applicable)','California State Fire Marshal','CSFM; California Health and Safety Code'],['OSHPD Final Approval (healthcare)','OSHPD','OSHPD']],
+permits:'Final permit closure at this step. All open permits must be closed through the AHJ inspection process.',creds:'C-16 license. The South Coast representative accompanying the inspection should be thoroughly familiar with the job scope and have all documentation immediately accessible.'},
+
+'6_3':{id:'Step 6.3 · Shared — All Tracks',title:'Invoice & Payment Closeout',badge:'std',
+purpose:'Collect payment, close the work order completely, and file all job records in a retrievable format.',
+detail:'The invoice is sent AFTER the job passes inspection — not before. Payment is collected per the terms of the service agreement. The work order is closed in the management system with all associated documentation attached. All records are filed in a manner that allows retrieval for: future inspection visits, insurance audits, AHJ records requests, and litigation defense. You cannot allow work orders to age unclosed.',
+docs:[['Final Invoice','South Coast FP','Internal; California contractor billing requirements'],['Payment Receipt','South Coast FP','Internal accounting'],['Lien Waiver (commercial, if applicable)','South Coast FP','California Civil Code §8132'],['Completed Job File / Record Archive','South Coast FP','Internal; NFPA 25 record retention; potential AHJ audit']],
+permits:'All permits should be closed before invoice is issued.',creds:'None specific to this step.'},
+
+'7_1':{id:'Step 7.1 · Shared — All Tracks',title:'Customer Follow-Up & Satisfaction Check',badge:'soco',
+purpose:'Surface any unresolved issues before they become complaints, create the opportunity to request a review, and reinforce the relationship that drives recurring revenue and referrals.',
+detail:'A call or email is made within 48 hours of job completion. The conversation covers: was everything completed satisfactorily, any questions about the work or documentation, anything that needs to be addressed. If the client is satisfied, this naturally creates the opening to request a Google or Yelp review. Every piece of feedback is logged. Negative feedback is addressed immediately and escalated to a manager if it cannot be resolved in the follow-up call.\n\nSouth Coast has built their reputation on 50+ years of relationship maintenance. Every follow-up call is an investment in that reputation.',
+docs:[['Customer Follow-Up Log','South Coast FP','Internal CRM'],['Customer Satisfaction Record','South Coast FP','Internal quality control']],
+permits:'None.',creds:'None specific.'},
+
+'7_2':{id:'Step 7.2 · Shared — All Tracks',title:'Schedule Recurring Maintenance',badge:'std',
+purpose:'Proactively schedule the next required inspection or maintenance visit before the client\'s compliance deadline lapses.',
+detail:'Every job that closes creates a future compliance obligation. Required frequencies: fire extinguishers — annual inspection, 6-year internal, 12-year hydrostatic. Sprinkler systems — annual ITM minimum, 5-year full flow test. Kitchen hood suppression — semi-annual (high-volume) or annual. Fire pump — weekly run test, annual flow test. Backflow prevention — annual. Standpipe and hose — annual. Hydrants — annual. Underground mains — 5-year flush.\n\nOutreach occurs approximately 60 days before the next due date. Managed properly, this step feeds directly back to Step 1.1 as a new inquiry — it is the most predictable revenue stream in the business.',
+docs:[['Compliance Calendar Entry','South Coast FP','Internal operational control'],['Advance Outreach Record','South Coast FP','Internal CRM'],['Service Proposal for Next Visit','South Coast FP','Internal efficiency']],
+permits:'None at this step.',creds:'None specific to scheduling.'}
+};
+
+let active=null;
+function show(id,el){
+  const d=S[id];if(!d)return;
+  if(active)active.classList.remove('active');
+  el.classList.add('active');active=el;
+  document.getElementById('dw').classList.add('open');
+  document.getElementById('dp').classList.add('open');
+  document.getElementById('pph').style.display='none';
+  const pc=document.getElementById('pc');
+  pc.style.display='flex';
+  document.getElementById('p-id').textContent=d.id;
+  document.getElementById('p-id').style.color=getColor(id);
+  document.getElementById('p-title').textContent=d.title;
+  const badge=d.badge==='soco'?'<span class="badge b-soco">South Coast-specific</span>':'<span class="badge b-std">Industry standard</span>';
+  let dt='';
+  if(d.docs&&d.docs.length){
+    dt='<table class="dtable"><thead><tr><th>Document / Form</th><th>Completed by</th><th>Governing body / purpose</th></tr></thead><tbody>';
+    d.docs.forEach(r=>{dt+=`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`;});
+    dt+='</tbody></table>';
+  }
+  document.getElementById('p-body').innerHTML=`
+    <div class="psec">${badge}<div class="psec-t">Purpose</div><div class="ptext">${d.purpose}</div></div>
+    <div class="psec"><div class="psec-t">Operational detail</div><div class="ptext">${d.detail.replace(/\n/g,'<br/><br/>')}</div></div>
+    <div class="psec"><div class="psec-t">Documents &amp; forms required</div>${dt}</div>
+    <div class="psec"><div class="psec-t">Permits</div><div class="ipill">${d.permits}</div></div>
+    <div class="psec"><div class="psec-t">Credentials required</div><div class="ipill">${d.creds}</div></div>`;
+  document.getElementById('pi').scrollTop=0;
+}
+function closePanel(){
+  document.getElementById('dw').classList.remove('open');
+  document.getElementById('dp').classList.remove('open');
+  document.getElementById('pph').style.display='flex';
+  document.getElementById('pc').style.display='none';
+  if(active){active.classList.remove('active');active=null;}
+}
+function getColor(id){
+  if(id.startsWith('e_'))return'var(--red)';
+  if(id.startsWith('r_'))return'var(--purple)';
+  if(id.startsWith('c_'))return'var(--blue)';
+  if(id==='6_1'||id==='6_2'||id==='6_3')return'var(--green)';
+  if(id==='7_1'||id==='7_2')return'var(--gray)';
+  return'var(--teal)';
+}
+</script>
+</body>
+</html>
